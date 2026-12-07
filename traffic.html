@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Cloud Traffic Management - Visakhapatnam Smart City</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:Arial}
+body{background:#0f172a;color:white;padding:15px}
+header{background:#1e293b;padding:15px 20px;border-radius:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+header h2 span{color:#22c55e}
+.live{background:#ef4444;padding:5px 12px;border-radius:20px;font-weight:bold}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:15px 0}
+.card{background:#1e293b;padding:18px;border-radius:12px;text-align:center}
+.card h3{font-size:28px;margin:5px}
+.card p{color:#94a3b8;font-size:13px}
+.green{color:#22c55e}.red{color:#ef4444}.yellow{color:#facc15}.blue{color:#60a5fa}
+.grid{display:grid;grid-template-columns:2fr 1fr;gap:15px}
+@media(max-width:800px){.grid{grid-template-columns:1fr}}
+.box{background:#1e293b;padding:18px;border-radius:12px;margin-bottom:15px}
+.box h3{margin-bottom:12px;color:#facc15}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{border-bottom:1px solid #334155;padding:9px;text-align:left}
+th{color:#94a3b8}
+.signal{display:flex;justify-content:space-around;text-align:center;margin:10px 0}
+.light{width:60px;height:60px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:12px;background:#334155}
+.light.on-red{background:#ef4444;box-shadow:0 0 15px #ef4444}
+.light.on-green{background:#22c55e;box-shadow:0 0 15px #22c55e}
+.light.on-yellow{background:#facc15;color:black;box-shadow:0 0 15px #facc15}
+button{width:100%;padding:11px;border:none;border-radius:8px;font-weight:bold;cursor:pointer;margin:5px 0}
+.btn-green{background:#22c55e;color:white}.btn-red{background:#ef4444;color:white}.btn-blue{background:#3b82f6;color:white}
+input,select,textarea{width:100%;padding:10px;margin:6px 0;border-radius:8px;border:none}
+.alert{background:#450a0a;border:1px solid #ef4444;padding:10px;border-radius:8px;margin:8px 0;font-size:14px}
+.alert.ok{background:#052e16;border-color:#22c55e}
+</style>
+</head>
+<body>
+
+<header>
+  <div><h2>🚦 Smart Traffic <span>Cloud</span></h2><small>Visakhapatnam Smart City | Real-time Analytics</small></div>
+  <div>🕒 <span id="clock">--:--:--</span> &nbsp; <span class="live">● LIVE</span></div>
+</header>
+
+<div class="stats">
+  <div class="card"><p>Total Vehicles / Hr</p><h3 class="blue" id="totalVeh">0</h3><p>Up 12% from yesterday</p></div>
+  <div class="card"><p>Avg Speed</p><h3 class="green" id="avgSpeed">0 km/h</h3><p>City Average</p></div>
+  <div class="card"><p>Congestion Level</p><h3 class="yellow" id="congestion">Medium</h3><p id="congDesc">Moderate Traffic</p></div>
+  <div class="card"><p>Active Incidents</p><h3 class="red" id="incidentCount">2</h3><p>Needs Attention</p></div>
+</div>
+
+<div class="grid">
+<div>
+  <div class="box">
+    <h3>📊 Real-Time Traffic Flow - Last 12 Hours</h3>
+    <canvas id="flowChart" height="120"></canvas>
+    <p style="font-size:12px;color:#94a3b8;margin-top:8px">Ingestion: IoT Sensors + Cameras - Processing: Cloud Function - Dashboard: Real-time Update every 3 sec</p>
+  </div>
+
+  <div class="box">
+    <h3>📍 Junction-wise Live Traffic</h3>
+    <table>
+      <tr><th>Junction</th><th>Vehicles</th><th>Speed</th><th>Status</th><th>Signal</th></tr>
+      <tbody id="junctionTable"></tbody>
+    </table>
+  </div>
+</div>
+
+<div>
+  <div class="box">
+    <h3>🚥 Signal Control (Remote)</h3>
+    <select id="sigJunction"><option>Jagadamba Junction</option><option>R.K Beach Road</option><option>Maddilapalem</option><option>Gajuwaka</option></select>
+    <div class="signal">
+      <div><div class="light on-red" id="lRed">STOP</div><p>Red</p></div>
+      <div><div class="light" id="lYellow">WAIT</div><p>Yellow</p></div>
+      <div><div class="light" id="lGreen">GO</div><p>Green</p></div>
+    </div>
+    <p>Current: <b id="sigStatus">RED - 45 sec remaining</b></p>
+    <button class="btn-green" onclick="setSignal('GREEN')">Set GREEN (Open Traffic)</button>
+    <button class="btn-red" onclick="setSignal('RED')">Set RED (Stop)</button>
+    <button class="btn-blue" onclick="setSignal('AUTO')">AUTO Mode (AI Optimized)</button>
+  </div>
+
+  <div class="box">
+    <h3>⚠️ Alerts & Incidents</h3>
+    <div id="alerts">
+      <div class="alert">🚨 Heavy congestion at Gajuwaka - Accident reported. Police notified.</div>
+      <div class="alert">🌧️ Rain alert at Beach Road - Drive slow, speed limit 30 km/h</div>
+      <div class="alert ok">✅ Maddilapalem signal optimized by AI - Wait time reduced 30%</div>
+    </div>
+    <h3 style="margin-top:15px">Report Incident</h3>
+    <select id="incLoc"><option>Jagadamba Junction</option><option>R.K Beach Road</option><option>Maddilapalem</option><option>Gajuwaka</option></select>
+    <select id="incType"><option>Accident</option><option>Road Block</option><option>Signal Failure</option><option>Heavy Traffic</option></select>
+    <textarea id="incDesc" placeholder="Describe incident..."></textarea>
+    <button class="btn-red" onclick="reportIncident()">Report to Control Room</button>
+    <p id="msg" style="color:#4ade80;text-align:center"></p>
+  </div>
+
+  <div class="box">
+    <h3>☁️ Cloud Architecture</h3>
+    <p style="font-size:13px;line-height:1.8">
+    <b>1. Ingestion:</b> IoT Sensors, CCTV, GPS<br>
+    <b>2. Streaming:</b> Kafka / Pub-Sub / Kinesis<br>
+    <b>3. Processing:</b> Cloud Functions / Lambda<br>
+    <b>4. Storage:</b> Firestore / BigQuery<br>
+    <b>5. Dashboard:</b> This Web App (Real-time)
+    </p>
+  </div>
+</div>
+</div>
+
+<footer style="text-align:center;color:#94a3b8;padding:10px">© 2026 Saranya - Cloud Traffic Management | Deployed on Cloud</footer>
+
+<script>
+let junctions = [
+  {name:"Jagadamba Junction", veh:1240, speed:28, status:"High"},
+  {name:"R.K Beach Road", veh:860, speed:42, status:"Medium"},
+  {name:"Maddilapalem", veh:1520, speed:18, status:"High"},
+  {name:"Gajuwaka", veh:1890, speed:12, status:"Critical"},
+  {name:"Dwaraka Nagar", veh:640, speed:48, status:"Low"},
+];
+
+let chart = new Chart(document.getElementById('flowChart'), {
+  type:'line',
+  data:{
+    labels:['6 AM','7 AM','8 AM','9 AM','10 AM','11 AM','12 PM','1 PM','2 PM','3 PM','4 PM','5 PM'],
+    datasets:[{label:'Vehicles per Hour', data:[400,900,1800,2200,1500,1100,1300,1400,1600,2100,2400,1900], borderColor:'#22c55e', backgroundColor:'rgba(34,197,94,0.2)', fill:true, tension:0.4}]
+  },
+  options:{plugins:{legend:{labels:{color:'white'}}}, scales:{x:{ticks:{color:'white'}}, y:{ticks:{color:'white'}}}}
+});
+
+function renderTable(){
+  let html="";
+  junctions.forEach(j=>{
+    let color = j.status==="Critical" ? "red" : j.status==="High" ? "yellow" : "green";
+    html+=`<tr><td>${j.name}</td><td>${j.veh}</td><td>${j.speed} km/h</td><td class="${color}"><b>${j.status}</b></td><td>Auto</td></tr>`;
+  });
+  document.getElementById('junctionTable').innerHTML = html;
+}
+
+function updateStats(){
+  let total = junctions.reduce((s,j)=>s+j.veh,0);
+  let avg = Math.round(junctions.reduce((s,j)=>s+j.speed,0)/junctions.length);
+  document.getElementById('totalVeh').innerText = total.toLocaleString('en-IN');
+  document.getElementById('avgSpeed').innerText = avg + " km/h";
+  let cong = avg < 20 ? "High" : avg < 35 ? "Medium" : "Low";
+  document.getElementById('congestion').innerText = cong;
+  document.getElementById('congestion').className = avg < 20 ? "red" : avg < 35 ? "yellow" : "green";
+  document.getElementById('congDesc').innerText = avg < 20 ? "Heavy Traffic - Use Alternate Route" : "Moderate Traffic";
+  junctions.forEach(j=>{
+    j.veh += Math.floor(Math.random()*80 - 40);
+    if(j.veh<200) j.veh=200;
+    j.speed = Math.max(10, Math.min(60, j.speed + Math.floor(Math.random()*5-2)));
+    j.status = j.speed < 15 ? "Critical" : j.speed < 25 ? "High" : j.speed < 40 ? "Medium" : "Low";
+  });
+  renderTable();
+  let d = chart.data.datasets[0].data;
+  d.push(Math.floor(1200 + Math.random()*900));
+  d.shift();
+  chart.update();
+}
+
+function setSignal(mode){
+  document.getElementById('lRed').className = "light" + (mode==="RED" ? " on-red" : "");
+  document.getElementById('lYellow').className = "light";
+  document.getElementById('lGreen').className = "light" + (mode==="GREEN" ? " on-green" : "");
+  let j = document.getElementById('sigJunction').value;
+  if(mode==="AUTO"){
+    document.getElementById('lGreen').className = "light on-green";
+    document.getElementById('sigStatus').innerText = "AUTO - AI Optimized for " + j;
+  } else {
+    document.getElementById('sigStatus').innerText = mode + " - Signal updated for " + j + " via Cloud";
+  }
+  document.getElementById('msg').innerText = "Signal command sent to Cloud ✅";
+}
+
+function reportIncident(){
+  let loc = document.getElementById('incLoc').value;
+  let type = document.getElementById('incType').value;
+  let desc = document.getElementById('incDesc').value;
+  if(!desc){ alert("Incident describe cheyi"); return; }
+  let div = document.createElement('div');
+  div.className = "alert";
+  div.innerText = "🚨 NEW: " + type + " at " + loc + " - " + desc + " (Reported Just Now)";
+  document.getElementById('alerts').prepend(div);
+  document.getElementById('incidentCount').innerText = parseInt(document.getElementById('incidentCount').innerText) + 1;
+  document.getElementById('msg').innerText = "Incident reported to Control Room ✅ Police & Ambulance notified";
+  document.getElementById('incDesc').value = "";
+}
+
+setInterval(()=>{
+  document.getElementById('clock').innerText = new Date().toLocaleTimeString('en-IN');
+},1000);
+
+setInterval(updateStats, 3000);
+renderTable();
+updateStats();
+</script>
+</body>
+</html>
